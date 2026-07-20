@@ -1,0 +1,384 @@
+:root {
+  --bg: #16241c;
+  --bg-soft: #1c2f24;
+  --panel: #20362a;
+  --line: #33503f;
+  --cream: #f1eada;
+  --cream-dim: #c9c3ae;
+  --gold: #e8a33d;
+  --gold-soft: #f4c877;
+  --maple-red: #c0472e;
+  --sage: #7fa087;
+
+  --font-display: 'Jua', 'Pretendard', sans-serif;
+  --font-body: 'Pretendard', -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--cream);
+  font-family: var(--font-body);
+  line-height: 1.6;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* 은은한 배경 장식 - 단풍잎이 흩날리는 느낌을 그라디언트로만 암시 */
+.bg-decor {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(232, 163, 61, 0.10), transparent 40%),
+    radial-gradient(circle at 88% 18%, rgba(192, 71, 46, 0.10), transparent 38%),
+    radial-gradient(circle at 50% 95%, rgba(127, 160, 135, 0.10), transparent 45%);
+}
+
+/* ---------- Header ---------- */
+.site-header {
+  padding: 72px 24px 48px;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.header-inner { max-width: 640px; margin: 0 auto; }
+
+.eyebrow {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--gold-soft);
+  text-transform: uppercase;
+  margin: 0 0 12px;
+}
+
+.site-title {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 6vw, 48px);
+  color: var(--cream);
+  margin: 0 0 14px;
+  letter-spacing: -0.01em;
+}
+
+.site-desc {
+  color: var(--cream-dim);
+  font-size: 16px;
+  margin: 0;
+}
+
+/* ---------- Steps layout ---------- */
+.steps {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 56px 24px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 64px;
+}
+
+.step { position: relative; }
+
+.step-head {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.step-num {
+  font-family: var(--font-display);
+  font-size: 40px;
+  color: var(--gold);
+  opacity: 0.85;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.step-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  margin: 0 0 4px;
+  color: var(--cream);
+}
+
+.step-sub {
+  margin: 0;
+  color: var(--cream-dim);
+  font-size: 14.5px;
+}
+
+.step-body {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 28px;
+}
+
+/* connecting line between steps, like a quest path */
+.step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 19px;
+  top: 64px;
+  bottom: -64px;
+  width: 1px;
+  background: linear-gradient(var(--line), transparent);
+}
+
+/* ---------- Forms ---------- */
+.inline-form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.inline-form input {
+  flex: 1;
+  min-width: 200px;
+}
+
+.grid-form {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px 20px;
+}
+
+.grid-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--cream-dim);
+}
+
+.grid-form fieldset.weekly-sources {
+  grid-column: 1 / -1;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  margin: 4px 0;
+}
+
+.weekly-sources legend {
+  padding: 0 6px;
+  font-size: 13px;
+  color: var(--gold-soft);
+}
+
+.source-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.source-list label {
+  font-size: 13px;
+}
+
+input[type="text"],
+input[type="number"] {
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--cream);
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: var(--font-body);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus {
+  border-color: var(--gold);
+}
+
+.grid-form > button { grid-column: 1 / -1; width: fit-content; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 14px;
+  border: none;
+  border-radius: 8px;
+  padding: 11px 22px;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.btn:hover { filter: brightness(1.08); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 2px; }
+
+.btn-primary {
+  background: var(--gold);
+  color: #21160a;
+}
+
+.btn-secondary {
+  background: var(--sage);
+  color: #10201a;
+}
+
+/* ---------- Character card ---------- */
+.status-text {
+  margin-top: 14px;
+  font-size: 13.5px;
+  color: var(--cream-dim);
+}
+
+.char-card {
+  margin-top: 22px;
+  padding: 20px;
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.char-card-top {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.char-avatar {
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+  object-fit: contain;
+  background: radial-gradient(circle, rgba(232, 163, 61, 0.16), transparent 70%);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.char-card-top-text {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.char-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  margin: 0 0 2px;
+  color: var(--cream);
+}
+
+.char-job {
+  margin: 0;
+  font-size: 13px;
+  color: var(--cream-dim);
+}
+
+.char-level {
+  font-family: var(--font-display);
+  font-size: 28px;
+  color: var(--gold);
+  margin: 0;
+}
+
+.char-level small {
+  font-size: 13px;
+  color: var(--cream-dim);
+  margin-left: 4px;
+}
+
+.exp-bar-wrap { margin-top: 18px; }
+
+.exp-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #142118;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.exp-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--maple-red), var(--gold));
+  border-radius: 999px 0 0 999px;
+  transition: width 0.4s ease;
+}
+
+.exp-bar-label {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--cream-dim);
+}
+
+.char-stat-grid {
+  margin: 20px 0 0;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 10px;
+}
+
+.char-stat dt {
+  font-size: 11.5px;
+  color: var(--sage);
+  margin-bottom: 3px;
+}
+
+.char-stat dd {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--cream);
+}
+
+@media (max-width: 520px) {
+  .char-stat-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ---------- Result cards ---------- */
+.result-card {
+  margin-top: 22px;
+  padding: 20px;
+  background: var(--bg-soft);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 10px 10px 0;
+}
+
+.result-headline {
+  font-family: var(--font-display);
+  font-size: 19px;
+  margin: 0 0 6px;
+  color: var(--gold-soft);
+}
+
+.result-sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--cream-dim);
+}
+
+/* ---------- Footer ---------- */
+.site-footer {
+  text-align: center;
+  padding: 32px 24px 60px;
+  font-size: 12.5px;
+  color: var(--cream-dim);
+  opacity: 0.7;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 520px) {
+  .grid-form,
+  .source-list { grid-template-columns: 1fr; }
+  .step-body { padding: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .exp-bar-fill { transition: none; }
+}

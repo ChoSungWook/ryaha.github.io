@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>메이플 경험치 예상 계산기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/static/woff2/SUIT.css">
+<link rel="preconnect" href="https://fastly.jsdelivr.net">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" rel="stylesheet">
+<link href="https://webfontworld.github.io/jua/Jua.css" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <div class="bg-decor" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <p class="eyebrow">메이플스토리 · 비공식 도구</p>
+      <h1 class="site-title">경험치 예상 계산기</h1>
+      <p class="site-desc">캐릭터 현황을 불러오고, 목표 레벨까지 걸리는 기간을 가늠해보세요.</p>
+    </div>
+  </header>
+
+  <main class="steps">
+
+    <!-- ================= STEP 1 : 캐릭터 조회 ================= -->
+    <section class="step" id="step1" data-step="01">
+      <div class="step-head">
+        <span class="step-num">01</span>
+        <div>
+          <h2 class="step-title">캐릭터 현황 조회</h2>
+          <p class="step-sub">닉네임을 입력하면 현재 레벨과 경험치를 불러옵니다.</p>
+        </div>
+      </div>
+
+      <div class="step-body">
+        <form id="charSearchForm" class="inline-form">
+          <input type="text" id="charNameInput" placeholder="캐릭터 닉네임" autocomplete="off" required>
+          <button type="submit" class="btn btn-primary">조회하기</button>
+          <button type="button" id="previewSampleBtn" class="btn btn-secondary">테스트 데이터로 미리보기</button>
+        </form>
+
+        <p id="charSearchStatus" class="status-text" hidden></p>
+
+        <div id="charResult" class="char-card" hidden>
+          <div class="char-card-top">
+            <img id="charImage" class="char-avatar" src="" alt="">
+            <div class="char-card-top-text">
+              <div>
+                <p class="char-name" id="charName">-</p>
+                <p class="char-job" id="charJob">-</p>
+              </div>
+              <p class="char-level"><span id="charLevel">-</span><small>Lv</small></p>
+            </div>
+          </div>
+
+          <div class="exp-bar-wrap">
+            <div class="exp-bar-track">
+              <div class="exp-bar-fill" id="charExpFill" style="width:0%"></div>
+            </div>
+            <p class="exp-bar-label"><span id="charExpPercent">0</span>% · <span id="charExpValue">0</span> EXP</p>
+          </div>
+
+          <dl class="char-stat-grid">
+            <div class="char-stat"><dt>월드</dt><dd id="charWorld">-</dd></div>
+            <div class="char-stat"><dt>길드</dt><dd id="charGuild">-</dd></div>
+            <div class="char-stat"><dt>성별</dt><dd id="charGender">-</dd></div>
+            <div class="char-stat"><dt>전직 차수</dt><dd id="charClassLevel">-</dd></div>
+            <div class="char-stat"><dt>생성일</dt><dd id="charDateCreate">-</dd></div>
+            <div class="char-stat"><dt>해방 퀘스트</dt><dd id="charLiberation">-</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= STEP 2 : 주간 경험치 → 목표 기간 ================= -->
+    <section class="step" id="step2" data-step="02">
+      <div class="step-head">
+        <span class="step-num">02</span>
+        <div>
+          <h2 class="step-title">목표 레벨까지 기간 계산</h2>
+          <p class="step-sub">주간 콘텐츠로 얻는 경험치를 입력해 목표 레벨까지 예상 기간을 계산합니다.</p>
+        </div>
+      </div>
+
+      <div class="step-body">
+        <form id="weeklyCalcForm" class="grid-form">
+          <label>
+            현재 레벨
+            <input type="number" id="curLevelInput" min="1" max="300" value="200">
+          </label>
+          <label>
+            현재 경험치(%)
+            <input type="number" id="curExpPercentInput" min="0" max="99.999" step="0.001" value="0">
+          </label>
+          <label>
+            목표 레벨
+            <input type="number" id="targetLevelInput" min="1" max="300" value="210">
+          </label>
+
+          <fieldset class="weekly-sources">
+            <legend>주간 획득 경험치 (콘텐츠별)</legend>
+            <div id="weeklySourceList" class="source-list">
+              <!-- js가 expTable.js의 WEEKLY_CONTENT_LIST 기반으로 채워 넣음 -->
+            </div>
+          </fieldset>
+
+          <button type="submit" class="btn btn-primary">기간 계산하기</button>
+        </form>
+
+        <div id="weeklyResult" class="result-card" hidden>
+          <p class="result-headline" id="weeklyResultHeadline">-</p>
+          <p class="result-sub" id="weeklyResultSub">-</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= STEP 3 : 사냥 경험치 계산 ================= -->
+    <section class="step" id="step3" data-step="03">
+      <div class="step-head">
+        <span class="step-num">03</span>
+        <div>
+          <h2 class="step-title">사냥 경험치 추가 계산</h2>
+          <p class="step-sub">사냥터에서 얻는 시간당 경험치를 02단계 계산에 더해줍니다.</p>
+        </div>
+      </div>
+
+      <div class="step-body">
+        <form id="huntingCalcForm" class="grid-form">
+          <label>
+            몬스터 1마리 경험치
+            <input type="number" id="mobExpInput" min="0" value="0">
+          </label>
+          <label>
+            시간당 처치 수
+            <input type="number" id="killPerHourInput" min="0" value="0">
+          </label>
+          <label>
+            하루 사냥 시간(시간)
+            <input type="number" id="huntHoursPerDayInput" min="0" step="0.5" value="0">
+          </label>
+          <label>
+            경험치 배율 (이벤트 등, 예: 2배=2)
+            <input type="number" id="expMultiplierInput" min="1" step="0.1" value="1">
+          </label>
+
+          <button type="submit" class="btn btn-secondary">사냥 경험치 반영하기</button>
+        </form>
+
+        <div id="huntingResult" class="result-card" hidden>
+          <p class="result-headline" id="huntingResultHeadline">-</p>
+          <p class="result-sub" id="huntingResultSub">-</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>본 도구는 NEXON Open API를 활용한 비공식 팬메이드 도구이며, NEXON Korea와 관련이 없습니다.</p>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/expTable.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/calculator.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
