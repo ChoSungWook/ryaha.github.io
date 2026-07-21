@@ -95,19 +95,182 @@ function formatDate(isoString) {
   return d.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
 }
 
-// ---------------- STEP 2: 주간 경험치 → 목표 기간 ----------------
+// ---------------- STEP 2: 컨텐츠별 경험치 → 목표 기간 ----------------
 
 const weeklySourceList = document.getElementById("weeklySourceList");
+const curLevelInput = document.getElementById("curLevelInput");
 
-// WEEKLY_CONTENT_LIST(expTable.js) 기반으로 입력칸 자동 생성
-WEEKLY_CONTENT_LIST.forEach((source) => {
-  const label = document.createElement("label");
-  label.innerHTML = `
-    ${source.label}
-    <input type="number" id="weekly_${source.id}" min="0" value="${source.defaultValue}">
+// CONTENT_LIST(expTable.js) 기반으로 컨텐츠별 입력 UI 자동 생성
+CONTENT_LIST.forEach((content) => {
+  const row = document.createElement("div");
+  row.className = `content-row content-row--${content.type}`;
+  row.dataset.id = content.id;
+
+  row.innerHTML = `
+    <div class="content-row-head">
+      <span class="content-label">${content.label}</span>
+      <span class="content-exp-preview" id="preview_${content.id}">0 EXP</span>
+    </div>
+    <div class="content-row-input">${buildContentInputHtml(content)}</div>
   `;
-  weeklySourceList.appendChild(label);
+
+  weeklySourceList.appendChild(row);
+
+  // 타입별로 변경 감지할 입력 요소가 여러 개일 수 있어 row 전체에 위임
+  row.addEventListener("change", updateContentPreviews);
 });
+
+/**
+ * 콘텐츠 타입에 맞는 입력 UI의 HTML을 생성합니다.
+ * @param {object} content
+ * @returns {string}
+ */
+function buildContentInputHtml(content) {
+  switch (content.type) {
+    case "checkbox":
+      return `<input type="checkbox" id="content_${content.id}" class="content-checkbox">`;
+
+    case "count":
+      // (구버전 호환용 - 단순 0~maxCount 횟수 입력)
+      return `<input type="number" id="content_${content.id}" class="content-count"
+                 min="0" max="${content.maxCount ?? 7}" value="0">`;
+
+    case "oneTimeCount":
+      return `<input type="number" id="content_${content.id}" class="content-count"
+                 min="0" max="${content.maxCount ?? 999}" value="0">`;
+
+    case "tier":
+      return content.tiers
+        .map(
+          (tier) => `
+        <label class="tier-option">
+          <input type="radio" name="content_${content.id}" value="${tier.value}"
+                 class="content-tier" ${tier.value === 0 ? "checked" : ""}>
+          ${tier.label}
+        </label>`
+        )
+        .join("");
+
+    case "daily":
+      // 요일별 입력칸 7개 (일~토), dailyMax까지
+      return WEEKDAY_LABELS.map(
+        (dayLabel, dayIndex) => `
+        <label class="day-input">
+          <span>${dayLabel}</span>
+          <input type="number" id="content_${content.id}_day${dayIndex}"
+                 class="content-day-count" min="0" max="${content.dailyMax ?? 7}" value="0">
+        </label>`
+      ).join("");
+
+    default:
+      return "";
+  }
+}
+
+// 레벨이 바뀌면(직접 수정 or 캐릭터 조회) 콘텐츠별 예상 경험치 미리보기 갱신
+curLevelInput.addEventListener("input", updateContentPreviews);
+
+function updateContentPreviews() {
+  const level = Number(curLevelInput.value) || 0;
+
+  CONTENT_LIST.forEach((content) => {
+    const baseExp = getContentBaseExp(content, level);
+    let previewText;
+
+    if (content.type === "tier") {
+      // 단계별 배율을 함께 보여줌 (예: 100% / 500% / 900%)
+      previewText = content.tiers
+        .map((t) => `${Math.round(t.multiplier * 100)}%: ${formatExp(baseExp * t.multiplier)}`)
+        .join(" · ");
+    } else if (content.type === "daily") {
+      const sundayExp = baseExp * (content.dayMultipliers?.[0] ?? 1);
+      previewText = `평일 ${formatExp(baseExp)} · 일요일 ${formatExp(sundayExp)} (1회당)`;
+    } else {
+      previewText = `${formatExp(baseExp)} EXP`;
+    }
+
+    document.getElementById(`preview_${content.id}`).textContent = previewText;
+  });
+}
+
+updateContentPreviews(); // 초기 렌더링(레벨 입력 기본값 기준)
+
+/**
+ * 콘텐츠 하나의 현재 입력 상태 기준 총 획득 경험치를 계산합니다.
+ * @param {object} content
+ * @param {number} level
+ * @returns {number}
+ */
+function getContentExpValue(content, level) {
+  const baseExp = getContentBaseExp(content, level);
+
+  switch (content.type) {
+    case "checkbox": {
+      const checked = document.getElementById(`content_${content.id}`).checked;
+      return checked ? baseExp : 0;
+    }
+
+    case "count": {
+      const count = Math.min(
+        Number(document.getElementById(`content_${content.id}`).value) || 0,
+        content.maxCount ?? 7
+      );
+      return baseExp * count;
+    }
+
+    case "oneTimeCount": {
+      const count = Math.min(
+        Number(document.getElementById(`content_${content.id}`).value) || 0,
+        content.maxCount ?? 999
+      );
+      return baseExp * count;
+    }
+
+    case "tier": {
+      const selected = document.querySelector(`input[name="content_${content.id}"]:checked`);
+      const tierValue = selected ? Number(selected.value) : 0;
+      const tier = content.tiers.find((t) => t.value === tierValue);
+      return baseExp * (tier?.multiplier ?? 0);
+    }
+
+    case "daily": {
+      let total = 0;
+      for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
+        const count = Math.min(
+          Number(document.getElementById(`content_${content.id}_day${dayIndex}`).value) || 0,
+          content.dailyMax ?? 7
+        );
+        const multiplier = content.dayMultipliers?.[dayIndex] ?? 1;
+        total += baseExp * multiplier * count;
+      }
+      return total;
+    }
+
+    default:
+      return 0;
+  }
+}
+
+/**
+ * 현재 입력값 기준, 반복(주간) 경험치 합계와 1회성 경험치 합계를 각각 계산합니다.
+ * @param {number} level
+ * @returns {{ recurringTotal: number, oneTimeTotal: number }}
+ */
+function getContentTotals(level) {
+  let recurringTotal = 0;
+  let oneTimeTotal = 0;
+
+  CONTENT_LIST.forEach((content) => {
+    const value = getContentExpValue(content, level);
+    if (content.type === "oneTimeCount") {
+      oneTimeTotal += value;
+    } else {
+      recurringTotal += value;
+    }
+  });
+
+  return { recurringTotal, oneTimeTotal };
+}
 
 const weeklyCalcForm = document.getElementById("weeklyCalcForm");
 const weeklyResult = document.getElementById("weeklyResult");
@@ -122,18 +285,15 @@ function runWeeklyCalc() {
   const curExpPercent = Number(document.getElementById("curExpPercentInput").value);
   const targetLevel = Number(document.getElementById("targetLevelInput").value);
 
-  const contentTotal = WEEKLY_CONTENT_LIST.reduce((sum, source) => {
-    const val = Number(document.getElementById(`weekly_${source.id}`).value) || 0;
-    return sum + val;
-  }, 0);
-
-  const weeklyExpTotal = contentTotal + state.huntingWeeklyExp;
+  const { recurringTotal, oneTimeTotal } = getContentTotals(curLevel);
+  const weeklyExpTotal = recurringTotal + state.huntingWeeklyExp;
 
   const { totalExpNeeded, weeksNeeded } = calcWeeksToTarget(
     curLevel,
     curExpPercent,
     targetLevel,
-    weeklyExpTotal
+    weeklyExpTotal,
+    oneTimeTotal
   );
 
   weeklyResult.hidden = false;
@@ -152,8 +312,9 @@ function runWeeklyCalc() {
       : `약 ${weeksNeeded.toFixed(1)}주 후 목표 레벨에 도달할 것으로 예상돼요.`;
 
   document.getElementById("weeklyResultSub").textContent =
-    `필요 경험치 ${formatExp(totalExpNeeded)} ÷ 주간 획득 ${formatExp(weeklyExpTotal)} ` +
-    `(사냥 경험치 ${formatExp(state.huntingWeeklyExp)} 포함)`;
+    `필요 경험치 ${formatExp(totalExpNeeded)}` +
+    (oneTimeTotal > 0 ? ` (1회성 ${formatExp(oneTimeTotal)} 차감 반영) ` : " ") +
+    `÷ 주간 획득 ${formatExp(weeklyExpTotal)} (사냥 경험치 ${formatExp(state.huntingWeeklyExp)} 포함)`;
 }
 
 // ---------------- STEP 3: 사냥 경험치 계산 ----------------
